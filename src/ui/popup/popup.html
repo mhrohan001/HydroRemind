@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Water Drink Reminder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <!-- ── Toast ─────────────────────────────────────────── -->
+  <div id="toast" class="toast" aria-live="polite"></div>
+
+  <!-- ── Header ────────────────────────────────────────── -->
+  <header class="header">
+    <div class="header-left">
+      <span class="header-icon">💧</span>
+      <div>
+        <h1 class="header-title">HydroRemind</h1>
+        <p class="header-sub">Stay hydrated, stay sharp</p>
+      </div>
+    </div>
+    <div class="streak-badge" id="streakBadge" title="Day streak">
+      🔥 <span id="streakCount">0</span>
+    </div>
+  </header>
+
+  <!-- ── Progress Ring ──────────────────────────────────── -->
+  <section class="ring-section" aria-label="Daily hydration progress">
+    <div class="ring-wrap">
+      <svg class="progress-ring" viewBox="0 0 120 120" aria-hidden="true">
+        <circle class="ring-track" cx="60" cy="60" r="50" />
+        <circle class="ring-fill" id="ringFill" cx="60" cy="60" r="50" />
+      </svg>
+      <div class="ring-center">
+        <span class="ring-count" id="ringCount">0</span>
+        <span class="ring-label">of <span id="ringGoal">8</span></span>
+        <span class="ring-unit">glasses</span>
+      </div>
+    </div>
+    <p class="progress-msg" id="progressMsg">Let's start hydrating! 🌊</p>
+  </section>
+
+  <!-- ── Countdown ──────────────────────────────────────── -->
+  <div class="countdown-wrap" id="countdownWrap" aria-live="polite" aria-label="Next reminder countdown">
+    <span class="countdown-dot" id="countdownDot"></span>
+    <span class="countdown-label">Next reminder in</span>
+    <span class="countdown-timer" id="countdownTimer">--:--</span>
+  </div>
+
+  <!-- ── Quick Log Button ───────────────────────────────── -->
+  <section class="action-section">
+    <button class="btn-drink" id="btnDrink" aria-label="Log a glass of water">
+      <span class="btn-icon">💧</span>
+      <span class="btn-text">I Drank Water</span>
+    </button>
+    <button class="btn-test-notif" id="btnTestNotif" aria-label="Send a test notification">
+      <span class="btn-icon">🔔</span>
+      <span class="btn-text">Test Notification</span>
+    </button>
+  </section>
+
+  <!-- ── Notification Permission Warning ───────────────── -->
+  <div class="notif-warn hidden" id="notifWarn">
+    ⚠️ Notifications blocked. <a href="#" id="notifWarnLink">How to enable</a>
+  </div>
+
+  <!-- ── Today's Log ────────────────────────────────────── -->
+  <section class="log-section">
+    <h2 class="section-title">Today's Log</h2>
+    <div class="log-list" id="logList">
+      <p class="log-empty">No drinks logged yet.</p>
+    </div>
+  </section>
+
+  <!-- ── Settings ──────────────────────────────────────── -->
+  <section class="settings-section">
+    <h2 class="section-title">Settings</h2>
+
+    <!-- Enable toggle -->
+    <div class="setting-row">
+      <label class="setting-label" for="toggleEnabled">Reminders</label>
+      <label class="toggle" for="toggleEnabled" aria-label="Enable reminders">
+        <input type="checkbox" id="toggleEnabled" />
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+
+    <!-- Interval -->
+    <div class="setting-row">
+      <label class="setting-label" for="intervalSelect">Interval</label>
+      <select class="setting-select" id="intervalSelect" aria-label="Reminder interval">
+        <option value="15">Every 15 min</option>
+        <option value="30" selected>Every 30 min</option>
+        <option value="45">Every 45 min</option>
+        <option value="60">Every 60 min</option>
+        <option value="90">Every 90 min</option>
+        <option value="120">Every 2 hrs</option>
+      </select>
+    </div>
+
+    <!-- Glass size -->
+    <div class="setting-row">
+      <label class="setting-label" for="glassSizeSelect">Glass size</label>
+      <select class="setting-select" id="glassSizeSelect" aria-label="Glass size in milliliters">
+        <option value="150">150 ml</option>
+        <option value="200">200 ml</option>
+        <option value="250" selected>250 ml</option>
+        <option value="350">350 ml</option>
+        <option value="500">500 ml</option>
+      </select>
+    </div>
+
+    <!-- Daily goal -->
+    <div class="setting-row">
+      <label class="setting-label" for="dailyGoalInput">Daily goal</label>
+      <div class="goal-input-wrap">
+        <input
+          type="number"
+          class="setting-number"
+          id="dailyGoalInput"
+          min="1"
+          max="20"
+          value="8"
+          aria-label="Daily goal in glasses"
+        />
+        <span class="goal-unit">glasses</span>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <span>Water Drink Reminder v1.0</span>
+  </footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>

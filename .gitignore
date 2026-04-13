@@ -1,0 +1,22 @@
+# OS metadata files
+.DS_Store
+Thumbs.db
+
+# IDEs and editors
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Project specific
+*.zip
+*.crx
+
+# Private Documentation (Per user request)
+DEVELOPMENT.md
+WORKFLOW.md
+
+# Build & System
+node_modules/
+dist/
+.env

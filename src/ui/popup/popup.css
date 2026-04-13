@@ -1,0 +1,629 @@
+/* ============================================================
+   popup.css — Water Drink Reminder
+   Design: Deep Navy + Sky Blue, Inter font
+   ============================================================ */
+
+/* ── Reset & Tokens ──────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  /* HSL allows for much easier transparency manipulation */
+  --bg-h: 215;
+  --bg-s: 60%;
+  --bg-l: 10%;
+  --bg:           hsl(var(--bg-h), var(--bg-s), var(--bg-l));
+  --surface:      hsl(var(--bg-h), 64%, 17%);
+  --surface-glow: hsla(var(--bg-h), 64%, 22%, 0.4);
+  --surface2:     hsl(var(--bg-h), 58%, 21%);
+  --accent:       #38bdf8;
+  --accent-rgb:   56, 189, 248;
+  --accent-dim:   #0ea5e9;
+  --text:         #f0f9ff;
+  --text-muted:   #94a3b8;
+  --text-faint:   #475569;
+  --danger:       #fb7185;
+  --success:      #34d399;
+  --radius:       16px;
+  --radius-sm:    10px;
+  --shadow-sm:    0 2px 8px rgba(0,0,0,0.25);
+  --shadow:       0 10px 30px -5px rgba(0,0,0,0.5);
+  --transition:   0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ── Base ─────────────────────────────────────────────────── */
+html {
+  width: 340px;
+}
+
+/* Custom sleek scrollbar since popup content naturally exceeds 600px limit */
+html::-webkit-scrollbar {
+  width: 6px;
+}
+html::-webkit-scrollbar-track {
+  background: var(--bg);
+}
+html::-webkit-scrollbar-thumb {
+  background: var(--surface2);
+  border-radius: 10px;
+}
+html::-webkit-scrollbar-thumb:hover {
+  background: var(--text-faint);
+}
+
+body {
+  font-family: 'Inter', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  width: 340px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding-bottom: 14px;
+  background-image:
+    radial-gradient(ellipse 260px 180px at 50% -30px, rgba(56,189,248,0.10) 0%, transparent 70%);
+}
+
+/* ── Toast ────────────────────────────────────────────────── */
+.toast {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-8px);
+  background: var(--success);
+  color: #0a1628;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 18px;
+  border-radius: 20px;
+  z-index: 999;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  white-space: nowrap;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ── Header ───────────────────────────────────────────────── */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px 14px;
+  background: linear-gradient(to bottom, hsla(var(--bg-h), var(--bg-s), 14%, 0.8), transparent);
+  border-bottom: 1px solid rgba(var(--accent-rgb), 0.1);
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.header-icon {
+  font-size: 28px;
+  filter: drop-shadow(0 0 10px rgba(var(--accent-rgb), 0.6));
+  animation: float 4s ease-in-out infinite;
+}
+
+@keyframes float {
+  0%,100% { transform: translateY(0) rotate(0); }
+  33%      { transform: translateY(-5px) rotate(-5deg); }
+  66%      { transform: translateY(-2px) rotate(5deg); }
+}
+
+.header-title {
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--text);
+  letter-spacing: -0.5px;
+  background: linear-gradient(to right, var(--text), var(--accent));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.header-sub {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin-top: -1px;
+}
+
+/* ── Streak Badge ─────────────────────────────────────────── */
+.streak-badge {
+  background: var(--surface);
+  border: 1px solid rgba(var(--accent-rgb), 0.2);
+  border-radius: 20px;
+  padding: 5px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: default;
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--transition);
+}
+
+.streak-badge:hover {
+  transform: translateY(-1px);
+}
+
+.streak-badge span {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Progress Ring Section ────────────────────────────────── */
+.ring-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 14px 18px 6px;
+  gap: 6px;
+}
+
+.ring-wrap {
+  position: relative;
+  width: 130px;
+  height: 130px;
+}
+
+.progress-ring {
+  width: 130px;
+  height: 130px;
+  transform: rotate(-90deg);
+}
+
+.ring-track {
+  fill: none;
+  stroke: var(--surface2);
+  stroke-width: 10;
+}
+
+.ring-fill {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 10;
+  stroke-linecap: round;
+  stroke-dasharray: 314.16;
+  stroke-dashoffset: 314.16;
+  filter: drop-shadow(0 0 8px rgba(var(--accent-rgb), 0.5));
+  transition: stroke-dashoffset 1s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.ring-fill.success {
+  stroke: var(--success);
+  filter: drop-shadow(0 0 12px rgba(52, 211, 153, 0.6));
+  animation: pulse-success 2s ease-in-out infinite;
+}
+
+@keyframes pulse-success {
+  0%, 100% { filter: drop-shadow(0 0 8px rgba(52, 211, 153, 0.4)); }
+  50%       { filter: drop-shadow(0 0 16px rgba(52, 211, 153, 0.8)); }
+}
+
+.ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+}
+
+.ring-count {
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1;
+}
+
+.ring-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.ring-unit {
+  font-size: 10px;
+  color: var(--text-faint);
+}
+
+.progress-msg {
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: center;
+  transition: color var(--transition);
+}
+
+.progress-msg.success {
+  color: var(--success);
+  font-weight: 600;
+  animation: bounce 0.5s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+}
+
+@keyframes bounce {
+  0%   { transform: scale(1); }
+  50%  { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
+/* ── Countdown ────────────────────────────────────────────── */
+.countdown-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 18px 4px;
+  padding: 7px 16px;
+  background: var(--surface);
+  border: 1px solid rgba(56, 189, 248, 0.12);
+  border-radius: 30px;
+}
+
+.countdown-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex-shrink: 0;
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+
+.countdown-dot.warn {
+  background: #fbbf24;
+  animation: pulse-dot-warn 1s ease-in-out infinite;
+}
+
+.countdown-dot.off {
+  background: var(--text-faint);
+  animation: none;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1;   transform: scale(1); }
+  50%       { opacity: 0.4; transform: scale(0.75); }
+}
+
+@keyframes pulse-dot-warn {
+  0%, 100% { opacity: 1;   transform: scale(1.15); }
+  50%       { opacity: 0.5; transform: scale(0.8); }
+}
+
+.countdown-label {
+  font-size: 11px;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+
+.countdown-timer {
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.5px;
+  color: var(--accent);
+  min-width: 44px;
+  text-align: right;
+  transition: color 0.3s ease;
+}
+
+.countdown-timer.warn { color: #fbbf24; }
+.countdown-timer.off  { color: var(--text-faint); }
+
+/* ── Drink Button ─────────────────────────────────────────── */
+.action-section {
+  padding: 4px 18px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.btn-drink {
+  width: 100%;
+  background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+  border: none;
+  border-radius: var(--radius);
+  color: #0a1628;
+  font-family: 'Inter', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  padding: 13px 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 4px 20px rgba(56,189,248,0.35);
+  position: relative;
+  overflow: hidden;
+  transition: transform var(--transition), box-shadow var(--transition);
+}
+
+.btn-drink:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 28px rgba(56,189,248,0.5);
+}
+
+.btn-drink:active {
+  transform: translateY(0) scale(0.98);
+}
+
+/* Ripple */
+.btn-drink::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(255,255,255,0.15);
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.btn-drink.ripple::after {
+  opacity: 1;
+  animation: ripple 0.4s ease-out forwards;
+}
+
+@keyframes ripple {
+  0%   { opacity: 0.3; transform: scale(0.5); }
+  100% { opacity: 0;   transform: scale(2);   }
+}
+
+.btn-test-notif {
+  width: 100%;
+  background: transparent;
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  border-radius: var(--radius);
+  color: var(--accent);
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 9px 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  transition: border-color var(--transition), background var(--transition), transform var(--transition);
+}
+
+.btn-test-notif:hover {
+  border-color: var(--accent);
+  background: var(--accent-glow2);
+  transform: translateY(-1px);
+}
+
+.btn-test-notif:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.btn-test-notif.off {
+  opacity: 0.5;
+  cursor: not-allowed;
+  border-color: var(--surface2);
+  color: var(--text-faint);
+}
+
+.btn-test-notif.off:hover {
+  background: transparent;
+  transform: none;
+}
+
+.btn-test-notif .btn-icon { font-size: 15px; }
+
+
+
+/* ── Notification Warning ─────────────────────────────────── */
+.notif-warn {
+  margin: 0 18px 10px;
+  padding: 8px 12px;
+  background: rgba(248,113,113,0.10);
+  border: 1px solid rgba(248,113,113,0.25);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  color: var(--danger);
+}
+
+.notif-warn a {
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.hidden { display: none !important; }
+
+/* ── Today's Log ──────────────────────────────────────────── */
+.log-section {
+  padding: 0 18px 10px;
+}
+
+.section-title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--text-faint);
+  margin-bottom: 8px;
+}
+
+.log-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 96px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--surface2) transparent;
+}
+
+.log-empty {
+  font-size: 12px;
+  color: var(--text-faint);
+  text-align: center;
+  padding: 8px 0;
+}
+
+.log-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: hsla(var(--bg-h), var(--bg-s), 20%, 0.4);
+  backdrop-filter: blur(4px);
+  border: 1px solid hsla(0, 0%, 100%, 0.03);
+  border-radius: var(--radius-sm);
+  transition: all var(--transition);
+  animation: fadeInUp 0.4s ease-out forwards;
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.log-item:hover {
+  background: hsla(var(--bg-h), var(--bg-s), 25%, 0.6);
+  border-color: rgba(var(--accent-rgb), 0.2);
+  transform: translateX(2px);
+}
+
+.log-time { color: var(--accent); font-weight: 500; }
+.log-ml   { color: var(--text-faint); flex: 1; text-align: right; margin-right: 6px; }
+
+.btn-delete {
+  background: none;
+  border: none;
+  color: var(--text-faint);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+  opacity: 0;
+  transition: opacity 0.15s ease, color 0.15s ease;
+  flex-shrink: 0;
+}
+
+.log-item:hover .btn-delete {
+  opacity: 1;
+}
+
+.btn-delete:hover {
+  color: var(--danger);
+}
+
+
+/* ── Settings ─────────────────────────────────────────────── */
+.settings-section {
+  padding: 0 18px 6px;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  margin-bottom: 4px;
+  background: hsla(var(--bg-h), var(--bg-s), 14%, 0.3);
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  transition: all var(--transition);
+}
+
+.setting-row:hover {
+  background: hsla(var(--bg-h), var(--bg-s), 18%, 0.5);
+  border-color: rgba(var(--accent-rgb), 0.1);
+}
+
+.setting-row:last-child { border-bottom: none; }
+
+.setting-label {
+  font-size: 13px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+/* Toggle */
+.toggle { position: relative; display: inline-block; width: 38px; height: 22px; cursor: pointer; }
+.toggle input { opacity: 0; width: 0; height: 0; }
+.toggle-slider {
+  position: absolute; inset: 0;
+  background: var(--surface2);
+  border-radius: 22px;
+  transition: background var(--transition);
+}
+.toggle-slider::before {
+  content: '';
+  position: absolute;
+  left: 3px; top: 3px;
+  width: 16px; height: 16px;
+  background: var(--text-muted);
+  border-radius: 50%;
+  transition: transform var(--transition), background var(--transition);
+}
+.toggle input:checked + .toggle-slider { background: rgba(56,189,248,0.25); border: 1px solid var(--accent); }
+.toggle input:checked + .toggle-slider::before { transform: translateX(16px); background: var(--accent); }
+
+/* Select */
+.setting-select {
+  background: var(--surface);
+  border: 1px solid rgba(56,189,248,0.15);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  padding: 5px 8px;
+  cursor: pointer;
+  outline: none;
+  transition: border-color var(--transition);
+}
+.setting-select:hover, .setting-select:focus { border-color: var(--accent); }
+.setting-select option { background: var(--surface); }
+
+/* Number input */
+.goal-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.setting-number {
+  width: 54px;
+  background: var(--surface);
+  border: 1px solid rgba(56,189,248,0.15);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 5px 8px;
+  text-align: center;
+  outline: none;
+  transition: border-color var(--transition);
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.setting-number::-webkit-outer-spin-button,
+.setting-number::-webkit-inner-spin-button { 
+  -webkit-appearance: none; 
+  appearance: none;
+}
+.setting-number:hover, .setting-number:focus { border-color: var(--accent); }
+
+.goal-unit {
+  font-size: 12px;
+  color: var(--text-faint);
+}
+
+/* ── Footer ───────────────────────────────────────────────── */
+.footer {
+  text-align: center;
+  font-size: 10px;
+  color: var(--text-faint);
+  padding-top: 8px;
+}
