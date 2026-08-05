@@ -27,6 +27,9 @@ const countdownTimer = document.getElementById("countdownTimer");
 // ── Init ─────────────────────────────────────────────────────
 document.addEventListener("DOMContentLoaded", async () => {
   checkNotificationPermission();
+  // Populate version from manifest — single source of truth
+  const { version } = chrome.runtime.getManifest();
+  document.getElementById("appVersion").textContent = `HydroRemind v${version}`;
   await loadState();
   attachListeners();
 });
