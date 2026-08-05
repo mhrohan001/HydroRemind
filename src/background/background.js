@@ -13,6 +13,50 @@ const DEFAULT_SETTINGS = {
   dailyGoalGlasses: 8,
 };
 
+// ─── Settings Helper ─────────────────────────────────────────
+async function getSettings() {
+  const data = await chrome.storage.sync.get([
+    "enabled",
+    "intervalMinutes",
+    "glassML",
+    "dailyGoalGlasses",
+  ]);
+  return {
+    enabled: data.enabled ?? DEFAULT_SETTINGS.enabled,
+    intervalMinutes: data.intervalMinutes ?? DEFAULT_SETTINGS.intervalMinutes,
+    glassML: data.glassML ?? DEFAULT_SETTINGS.glassML,
+    dailyGoalGlasses: data.dailyGoalGlasses ?? DEFAULT_SETTINGS.dailyGoalGlasses,
+  };
+}
+
+// ─── Badge Helper ────────────────────────────────────────────
+async function updateBadge(todayCount, goal) {
+  try {
+    const { enabled } = await getSettings();
+    if (!enabled) {
+      await chrome.action.setBadgeText({ text: "" });
+      return;
+    }
+    const g = goal || 8;
+    const text = `${todayCount}/${g}`;
+    await chrome.action.setBadgeText({ text });
+    if (todayCount >= g) {
+      await chrome.action.setBadgeBackgroundColor({ color: "#10B981" }); // Emerald green
+    } else {
+      await chrome.action.setBadgeBackgroundColor({ color: "#0EA5E9" }); // Water blue
+    }
+  } catch (err) {
+    console.error("updateBadge error:", err);
+  }
+}
+
+async function refreshBadge() {
+  const { dailyGoalGlasses } = await getSettings();
+  const { log = [] } = await chrome.storage.local.get("log");
+  const todayCount = log.filter(isToday).length;
+  await updateBadge(todayCount, dailyGoalGlasses);
+}
+
 // ─── Install / Startup ───────────────────────────────────────
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   if (reason === "install") {
@@ -21,19 +65,21 @@ chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   }
   await maybeResetLog();
   await scheduleAlarm();
+  await refreshBadge();
 });
 
 chrome.runtime.onStartup.addListener(async () => {
   await maybeResetLog();
-  const { enabled } = await chrome.storage.sync.get("enabled");
+  const { enabled } = await getSettings();
   if (enabled) await scheduleAlarm();
+  await refreshBadge();
 });
 
 // ─── Alarm Handler ───────────────────────────────────────────
 chrome.alarms.onAlarm.addListener(async (alarm) => {
   if (alarm.name === ALARM_NAME || alarm.name === SNOOZE_ALARM) {
     await maybeResetLog();
-    const { enabled } = await chrome.storage.sync.get("enabled");
+    const { enabled } = await getSettings();
     if (!enabled) return;
     await fireNotification();
   }
@@ -61,14 +107,15 @@ chrome.notifications.onButtonClicked.addListener(async (notifId, btnIdx) => {
         iconUrl: chrome.runtime.getURL("src/assets/icons/icon128.png"),
         title: "Snoozed! ⏰",
         message: "We'll remind you again in 10 minutes.",
-        priority: 0
+        priority: 0,
       });
     }
 
     // Clear the reminder after actions complete
     chrome.notifications.clear("drinkReminder");
 
-    // Tell the popup to refresh if it's currently open
+    // Refresh badge & tell popup to refresh if open
+    await refreshBadge();
     chrome.runtime.sendMessage({ type: "stateUpdated" }).catch(() => {});
   } catch (err) {
     console.error("Notification action failed:", err);
@@ -87,24 +134,22 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   (async () => {
     switch (msg.type) {
       case "getState": {
-        const settings = await chrome.storage.sync.get([
-          "enabled",
-          "intervalMinutes",
-          "glassML",
-          "dailyGoalGlasses",
-        ]);
+        const settings = await getSettings();
         const { log } = await chrome.storage.local.get("log");
         const todayLog = (log || []).filter(isToday);
         const streak = await getStreak();
+        await updateBadge(todayLog.length, settings.dailyGoalGlasses);
         sendResponse({ settings, todayLog, streak });
         break;
       }
 
       case "logDrink": {
         await logDrink();
+        const settings = await getSettings();
         const { log } = await chrome.storage.local.get("log");
         const todayLog = (log || []).filter(isToday);
         const streak = await getStreak();
+        await updateBadge(todayLog.length, settings.dailyGoalGlasses);
         sendResponse({ success: true, todayLog, streak });
         break;
       }
@@ -114,8 +159,10 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         const { log: currentLog = [] } = await chrome.storage.local.get("log");
         const filtered = currentLog.filter((e) => e.ts !== ts);
         await chrome.storage.local.set({ log: filtered });
+        const settings = await getSettings();
         const todayLogAfter = filtered.filter(isToday);
         const streakAfter = await getStreak();
+        await updateBadge(todayLogAfter.length, settings.dailyGoalGlasses);
         sendResponse({ success: true, todayLog: todayLogAfter, streak: streakAfter });
         break;
       }
@@ -127,6 +174,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         if ("intervalMinutes" in payload || "enabled" in payload) {
           await scheduleAlarm();
         }
+        await refreshBadge();
         sendResponse({ success: true });
         break;
       }
@@ -146,7 +194,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       }
 
       case "testNotification": {
-        const { enabled } = await chrome.storage.sync.get("enabled");
+        const { enabled } = await getSettings();
         if (!enabled) {
           sendResponse({ success: false, reason: "disabled" });
           break;
@@ -167,10 +215,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
 
 async function scheduleAlarm() {
   await chrome.alarms.clear(ALARM_NAME);
-  const { enabled, intervalMinutes } = await chrome.storage.sync.get([
-    "enabled",
-    "intervalMinutes",
-  ]);
+  const { enabled, intervalMinutes } = await getSettings();
   if (!enabled) return;
   chrome.alarms.create(ALARM_NAME, {
     delayInMinutes: intervalMinutes,
@@ -179,36 +224,28 @@ async function scheduleAlarm() {
 }
 
 async function logDrink() {
-  const { log = [], lastResetDate } = await chrome.storage.local.get([
-    "log",
-    "lastResetDate",
-  ]);
-  const { glassML } = await chrome.storage.sync.get("glassML");
-  const entry = { ts: Date.now(), ml: glassML || 250 };
+  const { log = [] } = await chrome.storage.local.get("log");
+  const { glassML } = await getSettings();
+  const entry = { ts: Date.now(), ml: glassML };
   const updated = [...log, entry];
   await chrome.storage.local.set({ log: updated });
 }
 
 async function fireNotification() {
   const { log = [] } = await chrome.storage.local.get("log");
-  const { glassML, dailyGoalGlasses } = await chrome.storage.sync.get([
-    "glassML",
-    "dailyGoalGlasses",
-  ]);
+  const { dailyGoalGlasses } = await getSettings();
   const todayCount = log.filter(isToday).length;
   const goal = dailyGoalGlasses || 8;
 
-  // Use absolute chrome-extension:// URL — required by Brave (relative paths fail silently)
+  // Use absolute chrome-extension:// URL — required by Brave
   const iconUrl = chrome.runtime.getURL("src/assets/icons/icon128.png");
   const message =
     todayCount < goal
       ? `You've had ${todayCount} of ${goal} glasses today. Keep it up!`
       : `Amazing! You've hit your ${goal}-glass goal today! 🎉`;
 
-  // Always clear existing notification first — Chrome/Brave silently fail if same ID exists
   await chrome.notifications.clear("drinkReminder");
 
-  // Wrap in a Promise so `await fireNotification()` actually waits for creation
   await new Promise((resolve) => {
     chrome.notifications.create(
       "drinkReminder",
@@ -268,40 +305,74 @@ function isToday(entry) {
   return new Date(entry.ts).toISOString().slice(0, 10) === getTodayStr();
 }
 
-async function maybeResetLog() {
-  const { lastResetDate, log = [] } = await chrome.storage.local.get([
-    "lastResetDate",
-    "log",
-  ]);
-  const today = getTodayStr();
-  if (lastResetDate !== today) {
-    // Archive yesterday's count for streak before clearing
-    const yesterday = getPrevDayStr(today);
-    const { streakData = {} } = await chrome.storage.local.get("streakData");
-    const { dailyGoalGlasses } = await chrome.storage.sync.get("dailyGoalGlasses");
-    const goal = dailyGoalGlasses || 8;
-    const yesterdayCount = log.filter(
-      (e) => new Date(e.ts).toISOString().slice(0, 10) === lastResetDate
-    ).length;
-    streakData[lastResetDate] = yesterdayCount >= goal;
-    await chrome.storage.local.set({
-      log: [],
-      lastResetDate: today,
-      streakData,
-    });
-  }
-}
-
 function getPrevDayStr(dateStr) {
   const d = new Date(dateStr);
   d.setDate(d.getDate() - 1);
   return d.toISOString().slice(0, 10);
 }
 
+function getNextDayStr(dateStr) {
+  const d = new Date(dateStr);
+  d.setDate(d.getDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
+async function maybeResetLog() {
+  const { lastResetDate, log = [] } = await chrome.storage.local.get([
+    "lastResetDate",
+    "log",
+  ]);
+  const today = getTodayStr();
+
+  if (lastResetDate && lastResetDate !== today) {
+    const { streakData = {} } = await chrome.storage.local.get("streakData");
+    const { dailyGoalGlasses } = await getSettings();
+    const goal = dailyGoalGlasses || 8;
+
+    // Archive lastResetDate count
+    const lastCount = log.filter(
+      (e) => new Date(e.ts).toISOString().slice(0, 10) === lastResetDate
+    ).length;
+    streakData[lastResetDate] = lastCount >= goal;
+
+    // Fill in intermediate missed days if any
+    let current = getNextDayStr(lastResetDate);
+    while (current < today) {
+      streakData[current] = false;
+      current = getNextDayStr(current);
+    }
+
+    await chrome.storage.local.set({
+      log: [],
+      lastResetDate: today,
+      streakData,
+    });
+  } else if (!lastResetDate) {
+    await chrome.storage.local.set({ lastResetDate: today });
+  }
+  await refreshBadge();
+}
+
 async function getStreak() {
-  const { streakData = {} } = await chrome.storage.local.get("streakData");
+  const { streakData = {}, log = [] } = await chrome.storage.local.get([
+    "streakData",
+    "log",
+  ]);
+  const { dailyGoalGlasses } = await getSettings();
+  const todayCount = log.filter(isToday).length;
+  const goal = dailyGoalGlasses || 8;
+  const todayAchieved = todayCount >= goal;
+
   let streak = 0;
-  let day = getPrevDayStr(getTodayStr());
+  let day = getTodayStr();
+
+  if (todayAchieved) {
+    streak++;
+    day = getPrevDayStr(day);
+  } else {
+    day = getPrevDayStr(day);
+  }
+
   while (streakData[day] === true) {
     streak++;
     day = getPrevDayStr(day);
