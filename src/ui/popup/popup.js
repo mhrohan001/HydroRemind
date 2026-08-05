@@ -175,10 +175,15 @@ function setCountdownOff() {
 function checkNotificationPermission() {
   if (typeof Notification !== "undefined" && Notification.permission === "denied") {
     notifWarn.classList.remove("hidden");
-    document.getElementById("notifWarnLink").addEventListener("click", (e) => {
-      e.preventDefault();
-      chrome.tabs.create({ url: "chrome://settings/content/notifications" });
-    });
+    const link = document.getElementById("notifWarnLink");
+    if (link) {
+      link.addEventListener("click", (e) => {
+        e.preventDefault();
+        chrome.tabs.create({ url: "chrome://settings/content/notifications" }).catch(() => {
+          chrome.tabs.create({ url: "chrome://settings" }).catch(() => {});
+        });
+      });
+    }
   }
 }
 
