@@ -12,9 +12,6 @@ Thumbs.db
 *.zip
 *.crx
 
-# Private Documentation (Per user request)
-DEVELOPMENT.md
-WORKFLOW.md
 
 # Build & System
 node_modules/
